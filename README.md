@@ -1,0 +1,76 @@
+#  MaM-DiT: Manifold diffusion transformer enables diagnostic multi-tracer PET synthesis from MRI for early detection of Alzheimer's disease
+
+[![Paper](https://img.shields.io/badge/Paper-The%20Innovation%20Informatics-blue)](https://www.the-innovation.org/data/article/informatics/preview/pdf/TII-2026-0026.pdf)
+
+This is the official code implementation of **MaM-DiT** proposed in the manuscript: "**Manifold diffusion transformer enables diagnostic multi-tracer PET synthesis from MRI for early detection of Alzheimer's disease**".
+
+## 📖 Overview
+
+Multi-tracer PET plays a critical role in the early detection of AD by revealing pathophysiological changes prior to clinical onset or neurodegeneration detectable by MRI. However, the clinical deployment of multi-tracer PET is heavily limited by high costs and restricted accessibility. 
+
+To bridge this gap, we introduce **MaM-DiT**, a novel **Modality-aware Manifold Diffusion Transformer** designed to synthesize high-quality, diagnostically informative multi-tracer PET images directly from MRI. By capturing complex spatiotemporal features across the amyloid–tau–neurodegeneration (A−T−N) spectrum, MaM-DiT enables an efficient, non-invasive assessment of AD pathology.
+
+<div align="center">
+  <img src="./readme_files/study_design.png" alt="study_design" width="1000">
+</div>
+
+## ✨ Structure
+
+This repository provides the core components of the proposed framework alongside the necessary resources for reproducibility. Specifically, the codebase is structurally organized into three main training steps:
+
+### 🚀 Installation 
+
+Clone the repository and install the required dependencies:
+
+```bash
+    git clone https://github.com/thibault-wch/MaM-DiT.git
+    cd MaM-DiT
+    pip install -r requirements.txt
+```
+
+### ⚙️ Training Pipeline
+
+**Step 1:** **`Modality_Discriminative_Model/`**: Codes for training and deploying the modality discriminator. Execute the corresponding shell script to start the training process:
+```bash
+    cd Modality_Discriminative_Model
+    bash mdm_train.sh
+```
+
+
+**Step 2:** **`Unified_VAE/`**: Implementation of the 3D Variational Autoencoder for latent space compression and reconstruction.
+
+Train from the repository root. Set `MAM_DATA_DIR` to the folder containing the split manifests. The VAE shuffles training pairs each epoch. To enable the optional modality loss, pass `--mdm_ckpt` and a nonzero `--modality_weight` to the VAE script.
+
+```bash
+export MAM_DATA_DIR=/path/to/manifests
+bash Unified_VAE/vae_train.sh
+```
+
+**Step 3. Train MaM-DiT and generate PET**
+
+```bash
+export VAE_CKPT=/path/to/generator.pth
+bash MaM_DiT/mamdit_train.sh
+python MaM_DiT/inference.py --mri_dir /path/to/mri --out_dir predictions \
+  --vae_ckpt "$VAE_CKPT" --dit_ckpt /path/to/dit.pt --tracer fdg
+```
+
+Use aligned 3D NIfTI inputs. The default model uses a 192 × 224 × 192 voxel grid. Larger inputs are center-cropped and smaller ones are padded with normalized background intensity (−1). This does not resample voxel spacing. DiT uses eight times the latent dimensions along each axis. Inference reads these dimensions from the checkpoint and saves the PET image on the transformed MRI grid.
+
+## 📝 Citation
+
+If you find this code or our paper useful for your research, please star 🌟 this repository and cite our work:
+
+```bibtex
+@article{wang2026manifold,
+  title={Manifold diffusion transformer enables diagnostic multi-tracer {PET} synthesis from {MRI} for early detection of {Alzheimer's} disease},
+  author={Wang, Chenhui and Piao, Sirong and Wang, Jie and Li, Zhaoyang and Chen, Tao and Cui, Mei and Zhao, Jun and Guo, Qihao and Zhang, Junping and Xie, Fang and others},
+  journal={The Innovation Informatics},
+  volume={2},
+  number={2},
+  pages={100048},
+  year={2026},
+  publisher={The Innovation Informatics}
+}
+
+```
